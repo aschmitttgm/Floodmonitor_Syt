@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Flood Monitor – Hochwasser-Frühwarnsystem</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+</head>
+<body>
+<header class="topbar">
+    <div>
+        <h1>Flood Monitor</h1>
+        <p class="subtitle">Hochwasser-Frühwarnsystem · REST-Client</p>
+    </div>
+    <div class="controls">
+        <div class="segmented" role="radiogroup" aria-label="Datenformat">
+            <label><input type="radio" name="format" value="json" checked> JSON</label>
+            <label><input type="radio" name="format" value="xml"> XML</label>
+        </div>
+        <label class="inline">
+            <input type="checkbox" id="autoRefresh" checked> Auto-Aktualisierung
+        </label>
+        <select id="refreshInterval" aria-label="Aktualisierungsintervall">
+            <option value="5">alle 5 s</option>
+            <option value="10" selected>alle 10 s</option>
+            <option value="30">alle 30 s</option>
+        </select>
+        <button id="refreshNow" type="button">Jetzt aktualisieren</button>
+        <span id="loading" class="loading" hidden><span class="spinner"></span> lädt …</span>
+    </div>
+</header>
+
+<div id="error" class="error" role="alert" hidden></div>
+
+<main>
+    <section class="card stations">
+        <h2>Messstationen</h2>
+        <div id="stationList" class="station-list"></div>
+    </section>
+
+    <section class="card latest">
+        <h2>Aktueller Messwert <span id="latestStation" class="muted"></span></h2>
+        <div id="latest" class="latest-grid"><p class="muted">Bitte eine Station wählen.</p></div>
+    </section>
+
+    <section class="card alerts">
+        <h2>Aktuelle Warnungen</h2>
+        <div id="alerts"></div>
+    </section>
+
+    <section class="card history">
+        <h2>Historische Messwerte</h2>
+        <form id="filterForm" class="filters">
+            <label>Von <input type="datetime-local" id="from"></label>
+            <label>Bis <input type="datetime-local" id="to"></label>
+            <label>Warnstufe
+                <select id="warningLevel">
+                    <option value="">alle</option>
+                    <option value="NORMAL">NORMAL</option>
+                    <option value="WARNING">WARNING</option>
+                    <option value="CRITICAL">CRITICAL</option>
+                    <option value="UNKNOWN">UNKNOWN</option>
+                </select>
+            </label>
+            <label>Limit <input type="number" id="limit" value="50" min="1"></label>
+            <button type="submit">Filtern</button>
+            <button type="button" id="resetFilter" class="secondary">Zurücksetzen</button>
+        </form>
+        <div id="statistics" class="stats"></div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>Station</th>
+                    <th>Zeitpunkt</th>
+                    <th class="num">Wasserstand (cm)</th>
+                    <th class="num">Durchfluss (m³/s)</th>
+                    <th class="num">Niederschlag (mm/h)</th>
+                    <th class="num">Akku (%)</th>
+                    <th>Stationsstatus</th>
+                    <th>Warnstufe</th>
+                </tr>
+                </thead>
+                <tbody id="historyBody">
+                <tr><td colspan="8" class="muted">Keine Daten geladen.</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p id="historyInfo" class="muted small"></p>
+    </section>
+
+    <section class="card raw">
+        <details>
+            <summary>Letzte Rohantwort (<span id="rawFormat">JSON</span>) <span id="rawUrl" class="muted small"></span></summary>
+            <pre id="rawResponse"></pre>
+        </details>
+    </section>
+</main>
+
+<footer>
+    <span id="lastUpdate" class="muted small"></span>
+    · <a href="swagger-ui.html" target="_blank" rel="noopener">API-Dokumentation (Swagger UI)</a>
+</footer>
+
+<script src="js/app.js"></script>
+</body>
+</html>
