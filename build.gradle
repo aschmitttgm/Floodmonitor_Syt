@@ -1,23 +1,36 @@
 plugins {
     id 'java'
-    id 'org.springframework.boot' version '3.2.0'
-    id 'io.spring.dependency-management' version '1.1.4'
+    id 'org.springframework.boot' version '4.1.0'
+    id 'io.spring.dependency-management' version '1.1.7'
 }
 
 group = 'com.example'
-version = '0.0.1-SNAPSHOT'
-
-java {
-    sourceCompatibility = '17'
-}
+version = '1.0.0'
 
 repositories {
     mavenCentral()
 }
 
 dependencies {
+    // REST (Spring MVC + eingebetteter Tomcat + Jackson JSON)
     implementation 'org.springframework.boot:spring-boot-starter-web'
+    // Bean Validation (@NotBlank, @Min, ...) fuer Request-Bodies
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    // XML-Unterstuetzung: sobald diese Bibliothek am Classpath ist, kann Spring XML erzeugen
+    implementation 'tools.jackson.dataformat:jackson-dataformat-xml'
+    // OpenAPI-Dokumentation + Swagger UI
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.0'
+
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// Bytecode fuer Java 21, damit das Projekt mit jedem JDK >= 21 laeuft
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xlint:deprecation'
 }
 
 tasks.named('test') {
