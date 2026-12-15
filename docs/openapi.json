@@ -1,0 +1,1214 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Flood Monitor REST API",
+        "description": "REST-Schnittstelle eines Hochwasser-Fr\u00fchwarnsystems.\n\n**Formate:** Alle Endpunkte liefern JSON (Standard) oder XML. Das Format wird\n\u00fcber den `Accept`-Header gew\u00e4hlt (`application/json` bzw. `application/xml`).\nAndere Formate werden mit `406 Not Acceptable` beantwortet.\n\n**Fehler:** Alle Fehler haben dieselbe Struktur (`ApiError`): timestamp, status,\nerror, message, path.\n\n**Authentifizierung:** Lesende Endpunkte (GET) sind \u00f6ffentlich. Schreibende\nEndpunkte (POST, DELETE) erfordern den Header `X-API-Key`\n(fehlt \u2192 401, falsch \u2192 403).",
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "/",
+            "description": "Aktueller Server"
+        }
+    ],
+    "tags": [
+        {
+            "name": "Stationen",
+            "description": "Messstationen abrufen und verwalten"
+        },
+        {
+            "name": "Warnungen",
+            "description": "Aktuelle Hochwasserwarnungen"
+        },
+        {
+            "name": "Messwerte",
+            "description": "Aktuelle und historische Messwerte, Statistik"
+        }
+    ],
+    "paths": {
+        "/api/v1/stations": {
+            "get": {
+                "tags": [
+                    "Stationen"
+                ],
+                "summary": "Alle Messstationen abrufen",
+                "description": "Optional gefiltert nach Fluss, Aktivit\u00e4t und aktueller Warnstufe.",
+                "operationId": "getStations",
+                "parameters": [
+                    {
+                        "name": "river",
+                        "in": "query",
+                        "description": "Name des Flusses (Gro\u00df-/Kleinschreibung egal)",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "Donau"
+                    },
+                    {
+                        "name": "isActive",
+                        "in": "query",
+                        "description": "Nur aktive (true) bzw. inaktive (false) Stationen",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
+                        "name": "warningLevel",
+                        "in": "query",
+                        "description": "Aktuelle Warnstufe der Station",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "NORMAL",
+                                "WARNING",
+                                "CRITICAL",
+                                "UNKNOWN"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Liste der Stationen",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StationList"
+                                }
+                            },
+                            "application/xml": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StationList"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ung\u00fcltiger Filterwert",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            },
+                            "application/xml": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "406": {
+                        "description": "Format nicht unterst\u00fctzt",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Stationen"
+                ],
+                "summary": "Neue Station anlegen",
+                "description": "Erfordert den Header X-API-Key.",
+                "operationId": "createStation",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StationCreateRequest"
+                            }
+                        },
+                        "application/xml": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StationCreateRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Station angelegt, Location-Header zeigt auf die neue Ressource",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Station"
+                                }
+                            },
+                            "application/xml": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Station"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ung\u00fcltiger Request-Body",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "API-Key fehlt",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "API-Key falsch",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stations-ID existiert bereits",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "415": {
+                        "description": "Content-Type nicht unterst\u00fctzt",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/stations/{stationId}": {
+            "get": {
+                "tags": [
+                    "Stationen"
+                ],
+                "summary": "Einzelne Station abrufen",
+                "operationId": "getStation",
+                "parameters": [
+                    {
+                        "name": "stationId",
+                        "in": "path",
+                        "description": "Stations-ID",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "ST-001"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Station gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Station"
+                                }
+                            },
+                            "application/xml": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Station"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Station nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            },
+                            "application/xml": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Stationen"
+                ],
+                "summary": "Station l\u00f6schen",
+                "description": "L\u00f6scht die Station und alle Messungen. Erfordert X-API-Key.",
+                "operationId": "deleteStation",
+                "parameters": [
+                    {
+                        "name": "stationId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Station gel\u00f6scht"
+                    },
+                    "401": {
+                        "description": "API-Key fehlt",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "API-Key falsch",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Station nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/stations/{stationId}/statistics": {
+            "get": {
+                "tags": [
+                    "Messwerte"
+                ],
+                "summary": "Statistik einer Station",
+                "description": "Min/Max/Durchschnitt des Wasserstands, Durchschnitt Durchfluss, Niederschlagssumme, Anzahl Messungen und Warnungen.",
+                "operationId": "getStatistics",
+                "parameters": [
+                    {
+                        "name": "stationId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "ST-001"
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "description": "Beginn (inklusive), ISO-8601",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "description": "Ende (inklusive), ISO-8601",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Statistik",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Statistics"
+                                }
+                            },
+                            "application/xml": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Statistics"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ung\u00fcltiger Zeitraum",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Station nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/stations/{stationId}/measurements": {
+            "get": {
+                "tags": [
+                    "Messwerte"
+                ],
+                "summary": "Historische Messwerte abrufen",
+                "description": "Neueste Messung zuerst. Zeitpunkte im ISO-8601-Format, z. B. 2026-05-01T08:00:00Z.",
+                "operationId": "getHistory",
+                "parameters": [
+                    {
+                        "name": "stationId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "ST-001"
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "description": "Beginn (inklusive), ISO-8601",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        },
+                        "example": "2026-05-01T08:00:00Z"
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "description": "Ende (inklusive), ISO-8601",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        },
+                        "example": "2026-05-01T12:00:00Z"
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "description": "Maximale Anzahl (1 bis api.max-limit, Standard api.default-limit)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        },
+                        "example": 100
+                    },
+                    {
+                        "name": "warningLevel",
+                        "in": "query",
+                        "description": "Nur Messungen mit dieser Warnstufe",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "NORMAL",
+                                "WARNING",
+                                "CRITICAL",
+                                "UNKNOWN"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Gefilterte Messwerte",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MeasurementList"
+                                }
+                            },
+                            "application/xml": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MeasurementList"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ung\u00fcltiger Zeitraum, Datumsformat, Limit oder Warnstufe",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            },
+                            "application/xml": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Station nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/stations/{stationId}/measurements/latest": {
+            "get": {
+                "tags": [
+                    "Messwerte"
+                ],
+                "summary": "Aktuellsten Messwert abrufen",
+                "operationId": "getLatest",
+                "parameters": [
+                    {
+                        "name": "stationId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "ST-001"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Aktuellster Messwert",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Measurement"
+                                }
+                            },
+                            "application/xml": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Measurement"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Station unbekannt oder noch keine Messung",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            },
+                            "application/xml": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/alerts": {
+            "get": {
+                "tags": [
+                    "Warnungen"
+                ],
+                "summary": "Aktuelle Warnungen abrufen",
+                "description": "Alle Stationen, deren aktuelle Messung WARNING oder CRITICAL ist (CRITICAL zuerst).",
+                "operationId": "getAlerts",
+                "parameters": [
+                    {
+                        "name": "warningLevel",
+                        "in": "query",
+                        "description": "WARNING oder CRITICAL",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "NORMAL",
+                                "WARNING",
+                                "CRITICAL",
+                                "UNKNOWN"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "river",
+                        "in": "query",
+                        "description": "Name des Flusses",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "Donau"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Liste der Warnungen (kann leer sein)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AlertList"
+                                }
+                            },
+                            "application/xml": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AlertList"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ung\u00fcltige Warnstufe",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            },
+                            "application/xml": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "LocationRequest": {
+                "type": "object",
+                "properties": {
+                    "latitude": {
+                        "type": "number",
+                        "format": "double",
+                        "example": 48.2276,
+                        "maximum": 90,
+                        "minimum": -90
+                    },
+                    "longitude": {
+                        "type": "number",
+                        "format": "double",
+                        "example": 15.3317,
+                        "maximum": 180,
+                        "minimum": -180
+                    }
+                },
+                "required": [
+                    "latitude",
+                    "longitude"
+                ]
+            },
+            "StationCreateRequest": {
+                "type": "object",
+                "description": "Daten f\u00fcr eine neue Messstation",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "example": "ST-010",
+                        "minLength": 1,
+                        "pattern": "ST-\\d{3}"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Melk",
+                        "maxLength": 80,
+                        "minLength": 0
+                    },
+                    "river": {
+                        "type": "string",
+                        "example": "Donau",
+                        "maxLength": 80,
+                        "minLength": 0
+                    },
+                    "location": {
+                        "$ref": "#/components/schemas/LocationRequest"
+                    },
+                    "normalWaterLevel": {
+                        "type": "number",
+                        "format": "double",
+                        "example": 290,
+                        "minimum": 0
+                    },
+                    "warningWaterLevel": {
+                        "type": "number",
+                        "format": "double",
+                        "example": 390,
+                        "minimum": 0
+                    },
+                    "criticalWaterLevel": {
+                        "type": "number",
+                        "format": "double",
+                        "example": 490,
+                        "minimum": 0
+                    },
+                    "normalFlowRate": {
+                        "type": "number",
+                        "format": "double",
+                        "example": 1600,
+                        "minimum": 0
+                    },
+                    "isActive": {
+                        "type": "boolean",
+                        "default": true,
+                        "example": true
+                    }
+                },
+                "required": [
+                    "criticalWaterLevel",
+                    "id",
+                    "location",
+                    "name",
+                    "normalFlowRate",
+                    "normalWaterLevel",
+                    "river",
+                    "warningWaterLevel"
+                ]
+            },
+            "ApiError": {
+                "type": "object",
+                "description": "Einheitliche Fehlerantwort",
+                "properties": {
+                    "timestamp": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-05-01T10:20:00Z"
+                    },
+                    "status": {
+                        "type": "integer",
+                        "format": "int32",
+                        "example": 404
+                    },
+                    "error": {
+                        "type": "string",
+                        "example": "Not Found"
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Station ST-999 wurde nicht gefunden"
+                    },
+                    "path": {
+                        "type": "string",
+                        "example": "/api/v1/stations/ST-999"
+                    }
+                }
+            },
+            "Location": {
+                "type": "object",
+                "description": "Geografische Position der Station (WGS84)",
+                "properties": {
+                    "latitude": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "Breitengrad",
+                        "example": 48.2167
+                    },
+                    "longitude": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "L\u00e4ngengrad",
+                        "example": 16.3833
+                    }
+                }
+            },
+            "Station": {
+                "type": "object",
+                "description": "Messstation inkl. aktueller Warnstufe",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "example": "ST-001"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Wien Reichsbr\u00fccke"
+                    },
+                    "river": {
+                        "type": "string",
+                        "example": "Donau"
+                    },
+                    "location": {
+                        "$ref": "#/components/schemas/Location"
+                    },
+                    "normalWaterLevel": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "Normaler Wasserstand in cm",
+                        "example": 280
+                    },
+                    "warningWaterLevel": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "Warnwert in cm",
+                        "example": 380
+                    },
+                    "criticalWaterLevel": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "Kritischer Wert in cm",
+                        "example": 480
+                    },
+                    "normalFlowRate": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "Durchfluss beim normalen Wasserstand in m\u00b3/s",
+                        "example": 1900
+                    },
+                    "isActive": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "ONLINE",
+                            "MAINTENANCE",
+                            "OFFLINE"
+                        ]
+                    },
+                    "currentWarningLevel": {
+                        "type": "string",
+                        "description": "Warnstufe der aktuellsten Messung (UNKNOWN, wenn keine aktuelle Messung)",
+                        "enum": [
+                            "NORMAL",
+                            "WARNING",
+                            "CRITICAL",
+                            "UNKNOWN"
+                        ]
+                    }
+                }
+            },
+            "StationList": {
+                "type": "object",
+                "properties": {
+                    "count": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "stations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/station"
+                        }
+                    }
+                }
+            },
+            "station": {
+                "type": "object",
+                "description": "Messstation inkl. aktueller Warnstufe",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "example": "ST-001"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Wien Reichsbr\u00fccke"
+                    },
+                    "river": {
+                        "type": "string",
+                        "example": "Donau"
+                    },
+                    "location": {
+                        "$ref": "#/components/schemas/Location"
+                    },
+                    "normalWaterLevel": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "Normaler Wasserstand in cm",
+                        "example": 280
+                    },
+                    "warningWaterLevel": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "Warnwert in cm",
+                        "example": 380
+                    },
+                    "criticalWaterLevel": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "Kritischer Wert in cm",
+                        "example": 480
+                    },
+                    "normalFlowRate": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "Durchfluss beim normalen Wasserstand in m\u00b3/s",
+                        "example": 1900
+                    },
+                    "isActive": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "ONLINE",
+                            "MAINTENANCE",
+                            "OFFLINE"
+                        ]
+                    },
+                    "currentWarningLevel": {
+                        "type": "string",
+                        "description": "Warnstufe der aktuellsten Messung (UNKNOWN, wenn keine aktuelle Messung)",
+                        "enum": [
+                            "NORMAL",
+                            "WARNING",
+                            "CRITICAL",
+                            "UNKNOWN"
+                        ]
+                    }
+                }
+            },
+            "Statistics": {
+                "type": "object",
+                "description": "Statistik \u00fcber einen Zeitraum",
+                "properties": {
+                    "stationId": {
+                        "type": "string",
+                        "example": "ST-001"
+                    },
+                    "from": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Beginn des Zeitraums (null = ab der ersten Messung)"
+                    },
+                    "to": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Ende des Zeitraums (null = bis jetzt)"
+                    },
+                    "measurementCount": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Anzahl der Messungen",
+                        "example": 72
+                    },
+                    "minWaterLevel": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "Niedrigster Wasserstand in cm",
+                        "example": 271.4
+                    },
+                    "maxWaterLevel": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "H\u00f6chster Wasserstand in cm",
+                        "example": 402.9
+                    },
+                    "avgWaterLevel": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "Durchschnittlicher Wasserstand in cm",
+                        "example": 312.8
+                    },
+                    "avgFlowRate": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "Durchschnittliche Durchflussmenge in m\u00b3/s",
+                        "example": 2110.5
+                    },
+                    "totalRainfall": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "Summe der gemessenen Niederschlagswerte in mm/h",
+                        "example": 184.2
+                    },
+                    "warningCount": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Anzahl der Messungen mit Warnstufe WARNING oder CRITICAL",
+                        "example": 6
+                    },
+                    "criticalCount": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Anzahl der Messungen mit Warnstufe CRITICAL",
+                        "example": 1
+                    }
+                }
+            },
+            "MeasurementList": {
+                "type": "object",
+                "properties": {
+                    "stationId": {
+                        "type": "string",
+                        "example": "ST-001"
+                    },
+                    "count": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "measurements": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/measurement"
+                        }
+                    }
+                }
+            },
+            "measurement": {
+                "type": "object",
+                "description": "Ein Messwert einer Station",
+                "properties": {
+                    "stationId": {
+                        "type": "string",
+                        "example": "ST-001"
+                    },
+                    "timestamp": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Zeitpunkt (ISO-8601, UTC)",
+                        "example": "2026-05-01T10:15:00Z"
+                    },
+                    "waterLevel": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "Wasserstand in cm",
+                        "example": 318.4
+                    },
+                    "flowRate": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "Durchflussmenge in m\u00b3/s",
+                        "example": 742.6
+                    },
+                    "rainfall": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "Niederschlag der letzten Stunde in mm/h",
+                        "example": 12.7
+                    },
+                    "temperature": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "Lufttemperatur in \u00b0C",
+                        "example": 14.3
+                    },
+                    "batteryLevel": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Akkustand in %",
+                        "example": 87,
+                        "maximum": 100,
+                        "minimum": 0
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "ONLINE",
+                            "MAINTENANCE",
+                            "OFFLINE"
+                        ]
+                    },
+                    "warningLevel": {
+                        "type": "string",
+                        "description": "Serverseitig berechnete Warnstufe",
+                        "enum": [
+                            "NORMAL",
+                            "WARNING",
+                            "CRITICAL",
+                            "UNKNOWN"
+                        ]
+                    }
+                }
+            },
+            "Measurement": {
+                "type": "object",
+                "description": "Ein Messwert einer Station",
+                "properties": {
+                    "stationId": {
+                        "type": "string",
+                        "example": "ST-001"
+                    },
+                    "timestamp": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Zeitpunkt (ISO-8601, UTC)",
+                        "example": "2026-05-01T10:15:00Z"
+                    },
+                    "waterLevel": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "Wasserstand in cm",
+                        "example": 318.4
+                    },
+                    "flowRate": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "Durchflussmenge in m\u00b3/s",
+                        "example": 742.6
+                    },
+                    "rainfall": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "Niederschlag der letzten Stunde in mm/h",
+                        "example": 12.7
+                    },
+                    "temperature": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "Lufttemperatur in \u00b0C",
+                        "example": 14.3
+                    },
+                    "batteryLevel": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Akkustand in %",
+                        "example": 87,
+                        "maximum": 100,
+                        "minimum": 0
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "ONLINE",
+                            "MAINTENANCE",
+                            "OFFLINE"
+                        ]
+                    },
+                    "warningLevel": {
+                        "type": "string",
+                        "description": "Serverseitig berechnete Warnstufe",
+                        "enum": [
+                            "NORMAL",
+                            "WARNING",
+                            "CRITICAL",
+                            "UNKNOWN"
+                        ]
+                    }
+                }
+            },
+            "AlertList": {
+                "type": "object",
+                "properties": {
+                    "count": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "alerts": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/alert"
+                        }
+                    }
+                }
+            },
+            "alert": {
+                "type": "object",
+                "description": "Aktuelle Hochwasserwarnung einer Station",
+                "properties": {
+                    "stationId": {
+                        "type": "string",
+                        "example": "ST-003"
+                    },
+                    "stationName": {
+                        "type": "string",
+                        "example": "Krems"
+                    },
+                    "river": {
+                        "type": "string",
+                        "example": "Donau"
+                    },
+                    "warningLevel": {
+                        "type": "string",
+                        "enum": [
+                            "NORMAL",
+                            "WARNING",
+                            "CRITICAL",
+                            "UNKNOWN"
+                        ]
+                    },
+                    "waterLevel": {
+                        "type": "number",
+                        "format": "double",
+                        "example": 512.3
+                    },
+                    "warningWaterLevel": {
+                        "type": "number",
+                        "format": "double",
+                        "example": 400
+                    },
+                    "criticalWaterLevel": {
+                        "type": "number",
+                        "format": "double",
+                        "example": 500
+                    },
+                    "timestamp": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Wasserstand 512.3 cm hat den kritischen Wert 500.0 cm erreicht"
+                    }
+                }
+            }
+        },
+        "securitySchemes": {
+            "ApiKeyAuth": {
+                "type": "apiKey",
+                "description": "API-Key f\u00fcr schreibende Zugriffe",
+                "name": "X-API-Key",
+                "in": "header"
+            }
+        }
+    }
+}
